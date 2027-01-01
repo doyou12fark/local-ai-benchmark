@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from export import save
+from reporting import describe, save_html, summary
 from metrics import BenchmarkError, Sample
 from ollama_client import DEFAULT_ENDPOINT, Ollama, endpoint
 
@@ -37,7 +38,7 @@ def arguments(argv):
     parser.add_argument("--runs", type=bounded(1, 100), default=3, help="measured runs per model")
     parser.add_argument("--max-tokens", type=bounded(1, 8192), default=128, help="generation limit")
     parser.add_argument("--timeout", type=bounded(1, 3600), default=120, help="socket timeout in seconds")
-    for kind in ("csv", "json"):
+    for kind in ("csv", "json", "html"):
         parser.add_argument("--" + kind, type=Path, metavar="FILE", help=f"new {kind.upper()} report")
     args = parser.parse_args(argv)
     try:
@@ -46,11 +47,11 @@ def arguments(argv):
         parser.error(str(exc))
     if not args.prompt.strip() or (args.model is not None and not args.model.strip()):
         parser.error("model and prompt must not be blank")
-    paths = [p for p in (args.csv, args.json) if p is not None]
+    paths = [p for p in (args.csv, args.json, args.html) if p is not None]
     if args.list and paths:
         parser.error("use --model or --all to export measurements")
     if len(set(p.absolute() for p in paths)) != len(paths):
-        parser.error("choose separate CSV and JSON paths")
+        parser.error("choose distinct report paths")
     for path in paths:
         if path.exists() or not path.parent.is_dir():
             parser.error(f"choose a new file in an existing directory: {path}")
@@ -117,6 +118,17 @@ def main(argv=None):
 
     if samples:
         report(samples, args.runs)
+        rows = summary(samples, names, args.runs)
+        print("Generation speed ranking (complete runs with visible text only)")
+        for line in describe(rows):
+            print(line)
+        if args.html is not None:
+            try:
+                save_html(args.html, rows, samples[0])
+                print(f"Verified HTML report in {args.html}")
+            except BenchmarkError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                failed = True
         for kind in ("csv", "json"):
             path = getattr(args, kind)
             if path is not None:

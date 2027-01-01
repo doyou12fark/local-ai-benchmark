@@ -27,6 +27,28 @@ Replace `alpha` below with an exact name from the list, including its tag. Both 
 
 Discovery uses [installed model tags](https://docs.ollama.com/api/tags). The client connects to `http://127.0.0.1:11434` by default. Set `--endpoint http://127.0.0.1:11435` for another port. Only HTTP loopback addresses are accepted. The client maps localhost to 127.0.0.1 and disables proxies and redirects. It filters known cloud tags and checks [model metadata](https://docs.ollama.com/api/show) before generation. These checks depend on the server reporting accurate information. Disable [cloud access](https://docs.ollama.com/cloud) on the server for local-only use.
 
+## Compare models in your browser
+
+After checking the model list, run this command to generate a new comparison.
+It sends the same prompt to each local model. Open the resulting file in a browser.
+
+~~~powershell
+.\.venv\Scripts\python.exe cli.py --all --max-tokens 512 --html benchmark.html
+~~~
+
+The HTML report works offline and contains model names and summary measurements.
+Use a new filename each time. Add --csv and --json with distinct filenames for raw results.
+
+Models rank by median generation tokens per second, highest first. Equal unrounded
+speeds share a rank. Missing runs, an output limit hit or any run without visible
+text disqualify a model from ranking. Valid measurements still appear. Speed alone
+cannot tell you whether the answer is correct.
+
+Reasoning can consume the output allowance before an answer appears. First ignores
+thinking fields and whitespace-only chunks. If the report shows no visible text
+and an output limit hit, try a shorter prompt or a larger --max-tokens value within
+the model's context window. The tool never retries or increases limits automatically.
+
 ## Reading the results
 
 Synthetic example from the offline tests

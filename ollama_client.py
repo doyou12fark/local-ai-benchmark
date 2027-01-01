@@ -114,7 +114,7 @@ class Ollama:
                 text = chunk.get("response", "")
                 if not isinstance(text, str) or type(chunk.get("done")) is not bool:
                     raise BenchmarkError("Malformed generation stream record")
-                if text and first is None:
+                if first is None and text.strip():
                     first = now
                 if chunk["done"]:
                     return measure(chunk, first, now)
